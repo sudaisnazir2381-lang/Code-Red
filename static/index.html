@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CODE RED — Vulnerability Triage</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#030407; --panel:rgba(9,12,18,.72); --panel2:rgba(13,17,26,.82);
+  --line:rgba(255,255,255,.09); --text:#f5f7fa; --muted:#8e98a8;
+  --red:#ff1838; --red2:#ff4d5f; --cyan:#35f4ff; --green:#19f5b1;
+  --amber:#ffc857; --shadow:0 25px 80px rgba(0,0,0,.55);
+  --mono:'JetBrains Mono',monospace; --ui:'Inter',sans-serif; --display:'Space Grotesk',sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:#020307;color:var(--text);font-family:var(--ui);overflow-x:hidden}
+body{
+  background:
+    radial-gradient(circle at 15% 0%,rgba(255,24,56,.15),transparent 30%),
+    radial-gradient(circle at 85% 20%,rgba(53,244,255,.10),transparent 28%),
+    radial-gradient(circle at 50% 100%,rgba(255,24,56,.08),transparent 38%),#020307;
+}
+body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.22;
+  background-image:linear-gradient(rgba(255,255,255,.025) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.025) 1px,transparent 1px);
+  background-size:42px 42px;mask-image:linear-gradient(to bottom,black,transparent 92%);z-index:0}
+body:after{content:"";position:fixed;inset:0;pointer-events:none;background:linear-gradient(rgba(255,255,255,.018) 50%,transparent 50%);background-size:100% 4px;opacity:.13;z-index:99}
+button,input{font:inherit}
+button{cursor:pointer}
+.wrap{position:relative;z-index:2;width:min(1180px,calc(100% - 32px));margin:auto;padding:22px 0 60px}
+.topbar{height:72px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);margin-bottom:42px}
+.brand{display:flex;gap:13px;align-items:center}
+.brand-mark{width:13px;height:13px;background:var(--red);box-shadow:0 0 10px var(--red),0 0 30px rgba(255,24,56,.65);transform:rotate(45deg);animation:pulse 1.8s infinite}
+@keyframes pulse{50%{box-shadow:0 0 18px var(--red),0 0 48px rgba(255,24,56,.75);transform:rotate(45deg) scale(1.12)}}
+.brand-text{font:800 18px var(--display);letter-spacing:.16em}.brand-text span{color:var(--red);text-shadow:0 0 20px rgba(255,24,56,.7)}
+.brand-sub,.topbar-right,.case-id,.score-box,.meta-tag,.code-filename,.attempts-note,.verdict-tag,.results-eyebrow,.rb-row,.sitefoot{font-family:var(--mono)}
+.brand-sub{font-size:9px;color:#596273;letter-spacing:.16em;margin-top:3px}
+.topbar-right{font-size:10px;color:#6f7b8d;letter-spacing:.1em}
+.screen{display:none;min-height:65vh}.screen.active{display:flex;flex-direction:column;animation:enter .6s cubic-bezier(.2,.8,.2,1)}
+/* Intro text reveals sequentially after the boot screen. */
+#screen-briefing.active > .brief-eyebrow,
+#screen-briefing.active > .brief-title,
+#screen-briefing.active > .brief-desc,
+#screen-briefing.active > .brief-stats,
+#screen-briefing.active > .level-panel,
+#screen-briefing.active > .cat-grid,
+#screen-briefing.active > div:last-child{
+  opacity:0;transform:translateY(16px);animation:introReveal .8s cubic-bezier(.2,.8,.2,1) forwards;
+}
+#screen-briefing.active > .brief-eyebrow{animation-delay:.25s}
+#screen-briefing.active > .brief-title{animation-delay:.75s}
+#screen-briefing.active > .brief-desc{animation-delay:1.45s}
+#screen-briefing.active > .brief-stats{animation-delay:2.05s}
+#screen-briefing.active > .level-panel{animation-delay:2.65s}
+#screen-briefing.active > .cat-grid{animation-delay:3.2s}
+#screen-briefing.active > div:last-child{animation-delay:3.55s}
+@keyframes introReveal{to{opacity:1;transform:translateY(0)}}
+.brief-title .intro-word{display:inline-block;opacity:0;transform:translateY(18px);animation:wordReveal .65s cubic-bezier(.2,.8,.2,1) forwards}
+.brief-title .intro-word:nth-child(1){animation-delay:.85s}
+.brief-title .intro-word:nth-child(2){animation-delay:1.02s}
+.brief-title .intro-word:nth-child(3){animation-delay:1.19s}
+.brief-title .intro-word:nth-child(4){animation-delay:1.36s}
+.brief-title .intro-word:nth-child(5){animation-delay:1.53s}
+.brief-title .intro-word:nth-child(6){animation-delay:1.70s}
+@keyframes wordReveal{to{opacity:1;transform:translateY(0)}}
+@keyframes enter{from{opacity:0;transform:translateY(18px) scale(.985)}to{opacity:1;transform:none}}
+.brief-eyebrow{font:600 11px var(--mono);letter-spacing:.22em;color:var(--cyan);margin-bottom:20px}
+.brief-title{font:800 clamp(52px,9vw,108px) var(--display);line-height:.9;letter-spacing:-.055em;margin:0 0 28px;max-width:1000px;text-wrap:balance}
+.brief-title .accent{color:var(--red);text-shadow:0 0 20px rgba(255,24,56,.75),0 0 70px rgba(255,24,56,.35)}
+.brief-desc{max-width:720px;color:#9ba5b5;font-size:16px;line-height:1.75}.brief-desc b{color:#fff}
+.brief-stats{display:grid;grid-template-columns:repeat(3,180px);gap:10px;margin:34px 0}
+.brief-stat{padding:18px;background:linear-gradient(145deg,rgba(255,255,255,.055),rgba(255,255,255,.015));border:1px solid var(--line);border-radius:14px;box-shadow:inset 0 1px rgba(255,255,255,.04),0 12px 40px rgba(0,0,0,.22)}
+.brief-stat .num{font:800 30px var(--display)}.brief-stat .lbl{font:10px var(--mono);color:#667184;text-transform:uppercase;letter-spacing:.12em;margin-top:4px}
+.cat-grid{display:flex;flex-wrap:wrap;gap:8px;max-width:850px;margin-bottom:34px}.cat-chip{font:10px var(--mono);color:#8c97a8;padding:7px 10px;border:1px solid var(--line);border-radius:999px;background:rgba(255,255,255,.025);transition:.2s}
+.cat-chip:hover{color:#fff;border-color:rgba(53,244,255,.5);box-shadow:0 0 20px rgba(53,244,255,.15);transform:translateY(-3px)}
+.btn{border:0;border-radius:12px;padding:14px 22px;font-weight:800;transition:.2s;position:relative;overflow:hidden}
+.btn:before{content:"";position:absolute;inset:-2px;background:linear-gradient(90deg,transparent,rgba(255,255,255,.35),transparent);transform:translateX(-120%);transition:.55s}.btn:hover:before{transform:translateX(120%)}
+.btn-primary{background:linear-gradient(135deg,#ff1738,#d70725);color:#fff;box-shadow:0 0 0 1px rgba(255,80,100,.35),0 10px 40px rgba(255,24,56,.25),inset 0 1px rgba(255,255,255,.2)}
+.btn-primary:hover{transform:translateY(-4px) scale(1.02);box-shadow:0 0 0 1px rgba(255,80,100,.6),0 18px 60px rgba(255,24,56,.38)}
+.btn-ghost{background:rgba(255,255,255,.03);color:#e9edf3;border:1px solid var(--line)}
+.admin-tab.active{border-color:var(--cyan);color:var(--cyan)}
+.game-header{display:flex;align-items:end;justify-content:space-between;margin-bottom:18px}.case-id{font-size:10px;color:#677285;letter-spacing:.12em}.case-id b{color:var(--amber)}.case-title{font:800 28px var(--display);margin-top:5px}.score-box{text-align:right}.score-num{font-size:25px;font-weight:800}.score-lbl{font-size:9px;color:#667184;letter-spacing:.12em;text-transform:uppercase}
+.dots{display:flex;gap:5px;margin:0 0 22px}.dot{height:4px;flex:1;background:#1a202b;border-radius:9px;transition:.35s}.dot.current{background:var(--cyan);box-shadow:0 0 14px rgba(53,244,255,.75)}.dot.solved{background:var(--green);box-shadow:0 0 10px rgba(25,245,177,.35)}.dot.retried{background:var(--amber)}
+.meta-row{display:flex;gap:8px;margin-bottom:12px}.meta-tag{font-size:9px;padding:6px 9px;border-radius:7px}.meta-tag.lang{color:var(--cyan);background:rgba(53,244,255,.06);border:1px solid rgba(53,244,255,.2)}.meta-tag.hint{color:#788397;border:1px solid var(--line);background:rgba(255,255,255,.02)}
+.code-panel{position:relative;background:linear-gradient(145deg,rgba(15,19,28,.92),rgba(5,7,11,.94));border:1px solid rgba(255,255,255,.11);border-radius:18px;overflow:hidden;box-shadow:var(--shadow),inset 0 1px rgba(255,255,255,.05);transform:perspective(1200px) rotateX(.7deg);transition:.3s}
+.code-panel:hover{border-color:rgba(53,244,255,.25);box-shadow:0 30px 100px rgba(0,0,0,.62),0 0 55px rgba(53,244,255,.07),inset 0 1px rgba(255,255,255,.07)}
+.code-panel-head{height:45px;display:flex;align-items:center;justify-content:space-between;padding:0 15px;border-bottom:1px solid var(--line);background:rgba(255,255,255,.025)}.traffic{display:flex;gap:6px}.traffic span{width:9px;height:9px;border-radius:50%;background:#343b48}.traffic span:first-child{background:#ff5165;box-shadow:0 0 9px rgba(255,81,101,.5)}.code-filename{font-size:10px;color:#687385}
+.scanbeam{position:absolute;left:0;right:0;height:2px;top:0;background:linear-gradient(90deg,transparent,var(--cyan),transparent);box-shadow:0 0 18px 2px rgba(53,244,255,.7);opacity:0;pointer-events:none;z-index:5}.scanbeam.sweep{animation:sweep 1.15s ease both}@keyframes sweep{0%{top:45px;opacity:0}10%{opacity:1}90%{opacity:1}100%{top:100%;opacity:0}}
+.code-body{padding:12px 0 16px;font:13px/1.85 var(--mono);overflow:auto;max-height:58vh}
+.code-line{display:flex;align-items:flex-start;width:100%;background:transparent;border:0;text-align:left;color:#dfe4eb;padding:2px 22px 2px 0;position:relative;transition:.16s;min-width:max-content}
+.code-line:hover:not(.locked){background:linear-gradient(90deg,rgba(53,244,255,.12),rgba(53,244,255,.035),transparent);transform:translateX(7px);filter:drop-shadow(0 0 8px rgba(53,244,255,.18))}
+.code-line:hover:not(.locked) .reticle{opacity:1;transform:translateY(-50%) translateX(2px)}
+.ln{width:55px;flex:none;text-align:right;padding-right:18px;color:#3d4759;user-select:none}.code-text{white-space:pre}.reticle{position:absolute;left:10px;top:50%;opacity:0;color:var(--cyan);transition:.15s}
+.code-line.wrong-flash{animation:wrong .45s}.code-line.wrong-marked{background:rgba(255,24,56,.08)}.code-line.wrong-marked .ln{color:var(--red)}.code-line.correct-line{background:rgba(25,245,177,.11);box-shadow:inset 3px 0 var(--green)}.code-line.correct-line .ln{color:var(--green)}
+@keyframes wrong{50%{background:rgba(255,24,56,.3);transform:translateX(-4px)}}
+.wrong-x{color:var(--red);font-weight:800;margin-left:10px;font-size:10px}
+.stamp-overlay{position:absolute;inset:45px 0 0;display:flex;align-items:center;justify-content:center;pointer-events:none;z-index:6}.stamp{font:900 25px var(--display);letter-spacing:.12em;padding:14px 24px;border:3px solid var(--green);color:var(--green);border-radius:12px;transform:rotate(-7deg) scale(0);background:rgba(3,7,8,.8);box-shadow:0 0 35px rgba(25,245,177,.25);animation:stamp .55s cubic-bezier(.2,1.4,.4,1) forwards}@keyframes stamp{to{transform:rotate(-7deg) scale(1)}}
+.verdict-panel{margin-top:16px;background:linear-gradient(145deg,rgba(15,21,28,.86),rgba(7,10,15,.92));border:1px solid rgba(25,245,177,.18);border-left:3px solid var(--green);border-radius:13px;padding:19px;display:none;box-shadow:0 15px 45px rgba(0,0,0,.25)}.verdict-panel.show{display:block;animation:up .4s ease}.verdict-tag{font-size:9px;color:var(--green);letter-spacing:.13em;margin-bottom:8px}.vt-type{color:#667184;margin-left:6px}.verdict-text{font-size:14px;line-height:1.7;color:#a8b1bf}.verdict-text b{color:#fff}
+.game-footer{display:flex;justify-content:flex-end;margin-top:17px}.attempts-note{font-size:10px;color:#586477;margin-top:9px}.attempts-note.penalty{color:var(--amber)}
+@keyframes up{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+.results-hero{text-align:center;padding:40px 0 10px}.results-eyebrow{font-size:10px;color:#687385;letter-spacing:.2em}.results-score{font:900 clamp(70px,13vw,130px)/1 var(--display);margin-top:12px;background:linear-gradient(#fff,#6e7888);-webkit-background-clip:text;color:transparent}.results-score span{font-size:.25em;color:#687385;-webkit-text-fill-color:#687385}.results-grade{font:800 23px var(--display);color:var(--cyan);text-shadow:0 0 18px rgba(53,244,255,.35)}.results-note{max-width:600px;margin:12px auto;color:#8994a4;line-height:1.65}.results-breakdown{margin-top:30px;display:flex;flex-direction:column;gap:8px}.rb-row{display:flex;align-items:center;gap:13px;padding:12px 14px;background:rgba(255,255,255,.025);border:1px solid var(--line);border-radius:10px;font-size:11px}.rb-num{color:#586477;width:25px}.rb-name{flex:1;color:#e9edf2}.rb-status{font-size:9px;padding:4px 8px;border-radius:5px}.rb-status.first{color:var(--green);background:rgba(25,245,177,.08)}.rb-status.retry{color:var(--amber);background:rgba(255,200,87,.08)}.results-actions{display:flex;justify-content:center;margin-top:28px}
+.sitefoot{text-align:center;color:#414b5b;font-size:9px;padding-top:42px;letter-spacing:.08em}
+.topbar-social{display:flex;align-items:center;gap:8px}
+.social-btn{width:36px;height:36px;display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--line);border-radius:10px;background:rgba(255,255,255,.035);color:#aeb8c7;transition:.2s;text-decoration:none}
+.social-btn svg{width:17px;height:17px;fill:currentColor}
+.social-btn:hover{transform:translateY(-3px);color:#fff;border-color:rgba(53,244,255,.45);box-shadow:0 0 22px rgba(53,244,255,.13)}
+.sitefoot{display:flex;align-items:center;justify-content:center;position:relative;min-height:52px}
+.footer-social{position:absolute;right:0;display:flex;gap:8px}
+@media(max-width:700px){.footer-social{position:static;margin-left:14px}.sitefoot{gap:8px;flex-wrap:wrap}.topbar{margin-bottom:28px}}
+
+#boot{position:fixed;inset:0;z-index:1000;background:#020204;display:flex;align-items:center;justify-content:center;overflow:hidden;transition:opacity .8s,visibility .8s}
+#boot.hide{opacity:0;visibility:hidden}
+.boot-lines{position:absolute;left:0;right:0;height:1px;background:var(--red);box-shadow:0 0 18px var(--red);opacity:.75}.boot-lines.top{top:16%}.boot-lines.bottom{bottom:16%}
+.boot-card{width:min(520px,calc(100% - 36px));border:1px solid rgba(255,24,56,.3);background:rgba(5,5,8,.8);box-shadow:0 0 80px rgba(255,24,56,.12),inset 0 1px rgba(255,255,255,.05);padding:28px;border-radius:15px}
+.boot-logo{text-align:center;font:900 62px var(--display);letter-spacing:.08em;color:#fff}.boot-logo span{color:var(--red);text-shadow:0 0 25px var(--red)}
+.boot-sub{text-align:center;font:10px var(--mono);letter-spacing:.24em;color:#697487;margin:4px 0 22px}
+.terminal{font:11px/1.8 var(--mono);color:#8894a6;background:#020305;border:1px solid rgba(255,255,255,.07);padding:14px;border-radius:9px;min-height:120px}.terminal .hot{color:var(--red)}.terminal .cyan{color:var(--cyan)}
+.boot-progress{height:2px;background:#151922;margin-top:16px;overflow:hidden}.boot-progress i{display:block;height:100%;width:0;background:var(--red);box-shadow:0 0 14px var(--red);animation:load 2.2s cubic-bezier(.2,.8,.2,1) forwards}@keyframes load{to{width:100%}}
+.boot-status{text-align:center;margin-top:11px;font:9px var(--mono);color:#4e596b;letter-spacing:.12em}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.001ms!important;transition-duration:.001ms!important}}
+@media(max-width:700px){.wrap{width:min(100% - 20px,1180px)}.brief-stats{grid-template-columns:1fr 1fr}.brief-stat:last-child{grid-column:1/-1}.boot-logo{font-size:46px}.code-body{font-size:11.5px}}
+
+.level-panel{margin:22px 0 18px;max-width:850px;padding:16px;border:1px solid rgba(53,244,255,.14);border-radius:15px;background:rgba(255,255,255,.018);box-shadow:inset 0 1px rgba(255,255,255,.04)}
+.level-panel-title{font:700 9px var(--mono);letter-spacing:.18em;color:#647084;margin-bottom:10px}
+.level-options{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.level-option{min-height:64px;text-align:left;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:rgba(255,255,255,.025);color:#cbd2dc;transition:.2s}
+.level-option b{display:block;font:800 12px var(--display);letter-spacing:.08em}
+.level-option span{display:block;font:9px var(--mono);color:#667184;margin-top:4px}
+.level-option:hover{transform:translateY(-3px);border-color:rgba(53,244,255,.45);box-shadow:0 10px 30px rgba(53,244,255,.09)}
+.level-option.active{border-color:var(--cyan);box-shadow:0 0 25px rgba(53,244,255,.13),inset 0 0 20px rgba(53,244,255,.04)}
+.challenge-controls{display:flex;gap:9px;align-items:center;flex-wrap:wrap;margin-top:12px}
+.hint-btn{background:rgba(255,200,87,.06);color:var(--amber);border:1px solid rgba(255,200,87,.22);border-radius:10px;padding:9px 13px;font:700 10px var(--mono);transition:.2s}
+.hint-btn:hover{transform:translateY(-2px);box-shadow:0 0 24px rgba(255,200,87,.13);border-color:rgba(255,200,87,.55)}
+.hint-box{display:none;margin-top:11px;padding:11px 14px;border-radius:10px;border:1px solid rgba(255,200,87,.2);background:rgba(255,200,87,.045);color:#c7b98d;font:10px/1.65 var(--mono)}
+.hint-box.show{display:block;animation:up .3s ease}
+.vuln-answer{display:none;margin-top:14px;padding:15px;border:1px solid rgba(53,244,255,.16);border-radius:13px;background:rgba(53,244,255,.025)}
+.vuln-answer.show{display:block;animation:up .35s ease}
+.vuln-label{font:700 9px var(--mono);letter-spacing:.12em;color:#718093;margin-bottom:7px}
+.vuln-row{display:flex;gap:9px}
+.vuln-input{flex:1;min-width:0;background:#05080c;border:1px solid rgba(255,255,255,.12);border-radius:9px;padding:11px 12px;color:#fff;outline:none;font:12px var(--mono);transition:.2s}
+.vuln-input:focus{border-color:var(--cyan);box-shadow:0 0 22px rgba(53,244,255,.1)}
+.vuln-submit{border:1px solid rgba(25,245,177,.3);background:rgba(25,245,177,.07);color:var(--green);border-radius:9px;padding:0 14px;font:800 10px var(--mono);transition:.2s}
+.vuln-submit:hover{transform:translateY(-2px);box-shadow:0 0 22px rgba(25,245,177,.13)}
+.answer-feedback{font:10px var(--mono);margin-top:8px;min-height:15px}
+.answer-feedback.good{color:var(--green)}.answer-feedback.bad{color:var(--red)}
+.fix-block{margin-top:13px;padding:12px;border-radius:9px;background:#030507;border:1px solid rgba(255,255,255,.07);font:11px/1.7 var(--mono);color:#b9c4d2;white-space:pre-wrap;overflow:auto}
+.education-title{color:var(--green);font:700 9px var(--mono);letter-spacing:.12em;margin-top:13px}
+
+
+/* Level carousel */
+.code-line.code-loading{opacity:0;transform:translateX(-10px)}
+.code-line{transition:opacity .22s ease,transform .22s ease,background .2s ease,filter .22s ease}\n.level-carousel{display:flex;align-items:center;gap:12px;position:relative}
+.level-track-window{overflow:hidden;flex:1;border-radius:14px}
+.level-track{display:flex;width:400%;transition:transform .55s cubic-bezier(.2,.8,.2,1)}
+.level-card{width:25%;box-sizing:border-box;min-height:235px;padding:24px 28px;border:1px solid rgba(53,244,255,.14);border-radius:14px;background:linear-gradient(135deg,rgba(53,244,255,.045),rgba(255,255,255,.015));opacity:.72;transform:scale(.98);transition:.35s}
+.level-card.active{opacity:1;transform:scale(1);border-color:rgba(53,244,255,.42);box-shadow:0 0 35px rgba(53,244,255,.10),inset 0 0 30px rgba(53,244,255,.025)}
+.level-card.active .level-kicker,.level-card.active h2,.level-card.active .level-count,.level-card.active p,.level-card.active .level-enter{opacity:0;animation:cardTextIn .55s cubic-bezier(.2,.8,.2,1) forwards}
+.level-card.active .level-kicker{animation-delay:.12s}.level-card.active h2{animation-delay:.24s}.level-card.active .level-count{animation-delay:.36s}.level-card.active p{animation-delay:.48s}.level-card.active .level-enter{animation-delay:.62s}
+@keyframes cardTextIn{to{opacity:1}}
+.level-kicker{font:700 9px var(--mono);letter-spacing:.18em;color:#657184}
+.level-card h2{font:900 38px var(--display);letter-spacing:.08em;margin:9px 0 0;color:#eef5ff}
+.level-count{font:800 11px var(--mono);letter-spacing:.16em;color:var(--cyan);margin:4px 0 13px}
+.level-card p{max-width:650px;color:#9aa6b8;font:12px/1.65 var(--mono);margin:0 0 18px}
+.level-enter{border:1px solid rgba(53,244,255,.35);background:rgba(53,244,255,.06);color:#dffcff;padding:10px 14px;border-radius:9px;font:800 10px var(--mono);letter-spacing:.08em;cursor:pointer}
+.level-enter:hover{background:rgba(53,244,255,.13);box-shadow:0 0 20px rgba(53,244,255,.12)}
+.level-arrow{width:42px;height:42px;flex:0 0 42px;border:1px solid var(--line);border-radius:50%;background:rgba(255,255,255,.025);color:#cdd7e4;font-size:30px;line-height:1;cursor:pointer}
+.level-arrow:hover:not(:disabled){border-color:var(--cyan);color:var(--cyan);box-shadow:0 0 18px rgba(53,244,255,.12)}
+.level-arrow:disabled{opacity:.25;cursor:not-allowed}
+.level-dots{display:flex;justify-content:center;gap:7px;margin-top:12px}
+.level-dots span{width:6px;height:6px;border-radius:50%;background:#394150;transition:.25s}
+.level-dots span.active{width:22px;border-radius:5px;background:var(--cyan);box-shadow:0 0 10px rgba(53,244,255,.35)}
+@media(max-width:700px){.level-card{padding:20px;min-height:260px}.level-card h2{font-size:30px}.level-arrow{width:34px;height:34px;flex-basis:34px;font-size:24px}}
+@media(max-width:700px){.vuln-row{flex-direction:column}.vuln-submit{height:40px}}
+
+</style>
+</head>
+<body>
+<div id="boot">
+  <div class="boot-lines top"></div><div class="boot-lines bottom"></div>
+  <div class="boot-card">
+    <div class="boot-logo">CODE<span>RED</span></div>
+    
+    <div class="terminal" id="terminal"></div>
+    <div class="boot-progress"><i></i></div>
+    
+  </div>
+</div>
+<div class="wrap">
+  <div class="topbar">
+    <div class="brand"><div class="brand-mark"></div><div><div class="brand-text">CODE<span>RED</span></div></div></div>
+    <div style="display:flex;align-items:center;gap:10px">
+      <button class="btn btn-ghost" id="hallOfFameNavBtn" style="padding:9px 14px">🏆 Hall of Fame</button>
+      <div class="topbar-right" id="authArea" style="display:flex;align-items:center;gap:10px"></div>
+    </div>
+  </div>
+
+  <section class="screen" id="screen-auth">
+    <div class="brief-eyebrow" id="authEyebrow">SECURE ACCESS // AUTHENTICATION REQUIRED</div>
+    <h1 class="brief-title" style="font-size:clamp(38px,6vw,58px)"><span id="authTitle">Sign in</span></h1>
+    <div class="code-panel" style="max-width:440px;margin-top:18px">
+      <div class="code-panel-head">
+        <div class="traffic"><span></span><span></span><span></span></div>
+        <div class="code-filename" id="authFilename">login.form</div>
+      </div>
+      <div style="padding:22px" id="authFormWrap">
+        <div class="vuln-label" style="margin-bottom:10px">USERNAME OR EMAIL</div>
+        <input class="vuln-input" id="authIdentifier" type="text" autocomplete="username" style="width:100%;margin-bottom:14px">
+        <div class="vuln-label" id="authEmailLabel" style="margin-bottom:10px;display:none">EMAIL</div>
+        <input class="vuln-input" id="authEmail" type="email" autocomplete="email" style="width:100%;margin-bottom:14px;display:none">
+        <div class="vuln-label" style="margin-bottom:10px">PASSWORD</div>
+        <input class="vuln-input" id="authPassword" type="password" autocomplete="current-password" style="width:100%;margin-bottom:6px">
+        <div class="answer-feedback bad" id="authError" style="min-height:16px;margin-bottom:10px"></div>
+        <button class="btn btn-primary" id="authSubmitBtn" style="width:100%;justify-content:center">Sign In →</button>
+        <div style="margin-top:14px;font:10px var(--mono);color:#667184;text-align:center">
+          <span id="authSwitchPrompt">Don't have an account?</span>
+          <a href="#" id="authSwitchLink" style="color:var(--cyan);text-decoration:none">Sign up</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="screen" id="screen-dashboard">
+    <div class="brief-eyebrow">AGENT PROFILE // CASE HISTORY</div>
+    <h1 class="brief-title" style="font-size:clamp(38px,6vw,58px)">Dashboard</h1>
+    <div class="brief-stats" id="dashStats" style="grid-template-columns:repeat(auto-fit,160px)"></div>
+    <div class="results-breakdown" id="dashRecent" style="max-width:700px"></div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:22px">
+      <button class="btn btn-primary" id="dashPlayBtn">Back to training →</button>
+      <button class="btn btn-ghost" id="dashLogoutBtn">Sign out</button>
+      <button class="btn btn-ghost" id="dashAdminBtn" style="display:none">Admin panel</button>
+    </div>
+  </section>
+
+  <section class="screen" id="screen-hall-of-fame">
+    <div class="brief-eyebrow">TOP OPERATIVES // GLOBAL RANKINGS</div>
+    <h1 class="brief-title" style="font-size:clamp(38px,6vw,58px)">Hall of Fame</h1>
+    <div id="hofDisabledNote" style="display:none;color:#657184;font:12px var(--mono);margin-top:10px">
+      The Hall of Fame is currently private.
+    </div>
+    <div id="hofContent" style="margin-top:18px">
+      <div class="code-panel" style="max-width:520px;margin-bottom:20px">
+        <div class="code-panel-head">
+          <div class="traffic"><span></span><span></span><span></span></div>
+          <div class="code-filename">first_blood.log</div>
+        </div>
+        <div id="hofFirstSolver" style="padding:18px;font:12px var(--mono);color:#8c97a8">—</div>
+      </div>
+      <div class="code-panel" style="max-width:520px;margin-bottom:20px">
+        <div class="code-panel-head">
+          <div class="traffic"><span></span><span></span><span></span></div>
+          <div class="code-filename">perfect_clear.log</div>
+        </div>
+        <div id="hofPerfectClear" style="padding:18px;font:12px var(--mono);color:#8c97a8">—</div>
+      </div>
+      <div class="brief-eyebrow" style="margin-top:10px">TOP SCORES</div>
+      <div class="results-breakdown" id="hofTopScores" style="max-width:520px"></div>
+    </div>
+    <div style="margin-top:22px">
+      <button class="btn btn-ghost" id="hofBackBtn">← Back</button>
+    </div>
+  </section>
+
+  <section class="screen" id="screen-admin">
+    <div class="brief-eyebrow">RESTRICTED ACCESS // ADMINISTRATOR</div>
+    <h1 class="brief-title" style="font-size:clamp(38px,6vw,58px)">Admin Panel</h1>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;margin:18px 0">
+      <button class="btn btn-ghost admin-tab active" id="adminTabMembers" data-tab="members">Members</button>
+      <button class="btn btn-ghost admin-tab" id="adminTabHof" data-tab="hof">Hall of Fame settings</button>
+    </div>
+
+    <div id="adminPanelMembers">
+      <div class="code-panel" style="max-width:900px">
+        <div class="code-panel-head">
+          <div class="traffic"><span></span><span></span><span></span></div>
+          <div class="code-filename">members.table</div>
+        </div>
+        <div style="padding:14px;overflow-x:auto">
+          <table style="width:100%;border-collapse:collapse;font:11px var(--mono);color:#c7cfda" id="adminMembersTable">
+            <thead>
+              <tr style="text-align:left;color:#657184;border-bottom:1px solid var(--line)">
+                <th style="padding:8px 10px">#</th>
+                <th style="padding:8px 10px">Username</th>
+                <th style="padding:8px 10px">Role</th>
+                <th style="padding:8px 10px">Score</th>
+                <th style="padding:8px 10px">Progress</th>
+                <th style="padding:8px 10px">Status</th>
+                <th style="padding:8px 10px">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="adminMembersBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div id="adminPanelHof" style="display:none;max-width:520px">
+      <div class="code-panel">
+        <div class="code-panel-head">
+          <div class="traffic"><span></span><span></span><span></span></div>
+          <div class="code-filename">hall_of_fame.config</div>
+        </div>
+        <div style="padding:18px">
+          <div class="vuln-label" style="margin-bottom:10px">PUBLIC VISIBILITY</div>
+          <p style="font:11px var(--mono);color:#8c97a8;margin-bottom:14px">
+            When enabled, the Hall of Fame page is visible to everyone. When disabled, only admins can see it.
+          </p>
+          <button class="btn btn-primary" id="hofToggleBtn">Toggle</button>
+          <span id="hofToggleStatus" style="margin-left:12px;font:11px var(--mono);color:#8c97a8"></span>
+        </div>
+      </div>
+    </div>
+
+    <div style="margin-top:22px">
+      <button class="btn btn-ghost" id="adminBackBtn">← Back to dashboard</button>
+    </div>
+  </section>
+
+  <section class="screen active" id="screen-briefing">
+    
+    <h1 class="brief-title"><span class="intro-word">Find</span> <span class="intro-word">the</span> <span class="intro-word">flaw</span><br><span class="intro-word">before</span> <span class="intro-word accent">they</span> <span class="intro-word">do.</span></h1>
+    <div class="brief-stats">
+      <div class="brief-stat"><div class="num">50</div><div class="lbl">Challenges</div></div>
+      <div class="brief-stat"><div class="num">4</div><div class="lbl">Levels</div></div>
+      <div class="brief-stat"><div class="num">100</div><div class="lbl">Points / first solve</div></div>
+    </div>
+    
+<div class="level-panel" id="levelPanel">
+  <div class="level-panel-title">CHOOSE YOUR TRAINING LEVEL</div>
+  <div class="level-carousel" id="levelCarousel">
+    <button class="level-arrow" id="levelPrev" aria-label="Previous level">‹</button>
+    <div class="level-track-window">
+      <div class="level-track" id="levelTrack">
+        <article class="level-card active" data-level="Easy">
+          <div class="level-kicker">LEVEL 01 // FOUNDATION</div><h2>EASY</h2>
+          <div class="level-count">20 LABS</div>
+          <p>For beginners learning how to spot common web-security mistakes and build strong code-review habits.</p>
+          <button class="level-enter" data-enter="Easy">ENTER EASY LEVEL →</button>
+        </article>
+        <article class="level-card" data-level="Medium">
+          <div class="level-kicker">LEVEL 02 // APPLICATION</div><h2>MEDIUM</h2>
+          <div class="level-count">15 LABS</div>
+          <p>For learners who already understand common vulnerabilities and are ready for realistic application-security scenarios.</p>
+          <button class="level-enter" data-enter="Medium">ENTER MEDIUM LEVEL →</button>
+        </article>
+        <article class="level-card" data-level="Hard">
+          <div class="level-kicker">LEVEL 03 // ADVANCED</div><h2>HARD</h2>
+          <div class="level-count">10 LABS</div>
+          <p>For experienced security learners who can analyze multi-step flaws, framework behavior, authorization, and concurrency.</p>
+          <button class="level-enter" data-enter="Hard">ENTER HARD LEVEL →</button>
+        </article>
+        <article class="level-card" data-level="Expert">
+          <div class="level-kicker">LEVEL 04 // EXPERT</div><h2>EXPERT</h2>
+          <div class="level-count">5 LABS</div>
+          <p>For advanced practitioners ready for complex authorization, protocol, race-condition, cryptography, and SSRF analysis.</p>
+          <button class="level-enter" data-enter="Expert">ENTER EXPERT LEVEL →</button>
+        </article>
+      </div>
+    </div>
+    <button class="level-arrow" id="levelNext" aria-label="Next level">›</button>
+  </div>
+  <div class="level-dots" id="levelDots"><span class="active"></span><span></span><span></span><span></span></div>
+</div>
+
+    <div class="cat-grid" id="catGrid"></div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap">
+      <button class="btn btn-primary" id="startBtn">Enter Easy Level →</button>
+      <button class="btn btn-ghost" id="levelBtn">Choose Level</button>
+    </div>
+  </section>
+
+  <section class="screen" id="screen-game">
+    <div class="game-header">
+      <div><div class="case-id"><b id="levelName">EASY</b> // CASE <b id="caseNum">01</b> / <span id="caseTotal">20</span></div><div class="case-title" id="caseTitle">—</div></div>
+      <div class="score-box"><div class="score-num" id="scoreNum">0</div><div class="score-lbl">Score</div></div>
+    </div>
+    <div class="dots" id="dots"></div>
+    <div class="meta-row"><div class="meta-tag lang" id="langTag">—</div><div class="meta-tag hint" id="hintTag">Click the exact unsafe line</div></div>
+    <div class="code-panel" id="codePanel">
+      <div class="code-panel-head"><div class="traffic"><span></span><span></span><span></span></div><div class="code-filename" id="codeFilename">snippet.txt</div></div>
+      <div class="scanbeam" id="scanbeam"></div><div class="code-body" id="codeBody"></div><div class="stamp-overlay" id="stampOverlay"></div>
+    </div>
+    <div class="attempts-note" id="attemptsNote"></div>
+<div class="challenge-controls">
+  <button class="hint-btn" id="hintBtn">💡 HINT</button>
+</div>
+<div class="hint-box" id="hintBox"></div>
+<div class="vuln-answer" id="vulnAnswer">
+  <div class="vuln-label">IDENTIFY THE VULNERABILITY</div>
+  <div class="vuln-row">
+    <input class="vuln-input" id="vulnInput" autocomplete="off" placeholder="e.g. SQL Injection">
+    <button class="vuln-submit" id="vulnSubmit">VERIFY</button>
+  </div>
+  <div class="answer-feedback" id="answerFeedback"></div>
+</div>
+
+    <div class="verdict-panel" id="verdictPanel">
+      <div class="verdict-tag">THREAT VECTOR VERIFIED <span class="vt-type" id="verdictType"></span></div>
+      <div class="verdict-text" id="verdictText"></div>
+    </div>
+    <div class="game-footer"><button class="btn btn-primary" id="solutionBtn" style="display:none">Solution</button><button class="btn btn-primary" id="nextBtn" style="display:none;margin-left:8px">Next case →</button></div>
+  </section>
+
+  <section class="screen" id="screen-results">
+    <div class="results-hero"><div class="results-eyebrow">CASE FILE // CLOSED</div><div class="results-score" id="finalScore">0<span>/2000</span></div><div class="results-grade" id="finalGrade">—</div><p class="results-note" id="finalNote"></p></div>
+    <div class="results-breakdown" id="resultsBreakdown"></div>
+    <div class="results-actions"><button class="btn btn-primary" id="restartBtn">Run it back</button></div>
+  </section>
+  <footer class="sitefoot"><span>VulnCraft 2026 All rights reserved</span><span class="footer-social"><a class="social-btn linkedin" href="https://www.linkedin.com/in/sudais-nazir-233b97392/" target="_blank" rel="noopener noreferrer" aria-label="LinkedIn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 8.5H3V21h3.5V8.5ZM4.75 3A2.05 2.05 0 1 0 4.75 7.1 2.05 2.05 0 0 0 4.75 3ZM21 13.8c0-3.77-2.01-5.53-4.69-5.53-2.16 0-3.13 1.19-3.67 2.03V8.5H9.14V21h3.5v-6.2c0-1.63.31-3.2 2.32-3.2 1.98 0 2 1.86 2 3.31V21H21v-7.2Z"/></svg></a><a class="social-btn youtube" href="https://www.youtube.com/@VulnCraft" target="_blank" rel="noopener noreferrer" aria-label="YouTube"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M23.5 6.2a3.01 3.01 0 0 0-2.12-2.13C19.5 3.5 12 3.5 12 3.5s-7.5 0-9.38.57A3.01 3.01 0 0 0 .5 6.2 31.2 31.2 0 0 0 0 12a31.2 31.2 0 0 0 .5 5.8 3.01 3.01 0 0 0 2.12 2.13C4.5 20.5 12 20.5 12 20.5s7.5 0 9.38-.57a3.01 3.01 0 0 0 2.12-2.13A31.2 31.2 0 0 0 24 12a31.2 31.2 0 0 0-.5-5.8ZM9.6 15.93V8.07L16.4 12l-6.8 3.93Z"/></svg></a></span></footer>
+</div>
+
+
+
+<script src="/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,1013 @@
+[
+  {
+    "id": "easy-00-the-unescaped-search-box",
+    "order_index": 0,
+    "difficulty": "Easy",
+    "title": "The Unescaped Search Box",
+    "filename": "easy-search-xss.js",
+    "language": "JavaScript / Express",
+    "vulnerabilityType": "Reflected XSS",
+    "hint": "Look at how the query parameter reaches the HTML response.",
+    "fix": "Escape the value before inserting it into HTML, or use a framework templating engine with automatic output encoding.",
+    "lines": [
+      "app.get('/search', (req, res) => {",
+      "  const q = req.query.q || '';",
+      "  res.send('<h1>Results for ' + q + '</h1>');",
+      "});"
+    ],
+    "flawLineIndex": 2,
+    "explanation": "The user-controlled q parameter is concatenated directly into an HTML response. An attacker-controlled value can therefore become executable markup or script.",
+    "points": 100
+  },
+  {
+    "id": "easy-01-the-login-query-trap",
+    "order_index": 1,
+    "difficulty": "Easy",
+    "title": "The Login Query Trap",
+    "filename": "easy-login-sqli.php",
+    "language": "PHP / MySQL",
+    "vulnerabilityType": "SQL Injection",
+    "hint": "The username becomes part of the SQL statement.",
+    "fix": "Use a parameterized query with a prepared statement and bind the username as data.",
+    "lines": [
+      "<?php",
+      "$username = $_POST['username'];",
+      "$sql = \"SELECT id FROM users WHERE username = '$username'\";",
+      "$result = mysqli_query($db, $sql);"
+    ],
+    "flawLineIndex": 2,
+    "explanation": "The username is inserted directly into SQL syntax. Special SQL characters can alter the intended query structure.",
+    "points": 100
+  },
+  {
+    "id": "easy-02-the-unsafe-file-viewer",
+    "order_index": 2,
+    "difficulty": "Easy",
+    "title": "The Unsafe File Viewer",
+    "filename": "easy-file-viewer.py",
+    "language": "Python / Flask",
+    "vulnerabilityType": "Path Traversal",
+    "hint": "The requested filename is used as a filesystem path.",
+    "fix": "Resolve the path against an approved directory and verify that the final canonical path remains inside that directory.",
+    "lines": [
+      "@app.get('/view')",
+      "def view():",
+      "    name = request.args.get('name', '')",
+      "    return open('/srv/reports/' + name).read()"
+    ],
+    "flawLineIndex": 3,
+    "explanation": "The name parameter directly controls the filesystem path. Traversal sequences can escape the intended reports directory.",
+    "points": 100
+  },
+  {
+    "id": "easy-03-the-debug-password",
+    "order_index": 3,
+    "difficulty": "Easy",
+    "title": "The Debug Password",
+    "filename": "easy-hardcoded-secret.java",
+    "language": "Java / Spring",
+    "vulnerabilityType": "Hardcoded Credentials",
+    "hint": "Secrets should not live directly in source code.",
+    "fix": "Load credentials from a protected secret manager or environment-specific configuration.",
+    "lines": [
+      "@Service",
+      "public class MailService {",
+      "    private final String password = \"training-only-password\";",
+      "}"
+    ],
+    "flawLineIndex": 2,
+    "explanation": "A password is embedded directly in source code. Anyone with source access can recover the credential.",
+    "points": 100
+  },
+  {
+    "id": "easy-04-the-plaintext-password-vault",
+    "order_index": 4,
+    "difficulty": "Easy",
+    "title": "The Plaintext Password Vault",
+    "filename": "easy-plaintext-password.py",
+    "language": "Python / Flask",
+    "vulnerabilityType": "Weak Password Storage",
+    "hint": "Passwords should never be stored as reversible plaintext.",
+    "fix": "Use a password hashing function such as Argon2id, bcrypt, or scrypt with appropriate parameters.",
+    "lines": [
+      "def register(username, password):",
+      "    user = User(username=username)",
+      "    user.password = password",
+      "    db.session.add(user)"
+    ],
+    "flawLineIndex": 2,
+    "explanation": "The user's original password is stored directly. A database compromise would expose passwords immediately.",
+    "points": 100
+  },
+  {
+    "id": "easy-05-the-weak-hash-login",
+    "order_index": 5,
+    "difficulty": "Easy",
+    "title": "The Weak Hash Login",
+    "filename": "easy-md5-password.php",
+    "language": "PHP",
+    "vulnerabilityType": "Weak Password Hashing",
+    "hint": "Fast general-purpose hashes are unsuitable for password storage.",
+    "fix": "Use password_hash() with PASSWORD_DEFAULT or Argon2 where supported, and verify with password_verify().",
+    "lines": [
+      "$password = $_POST['password'];",
+      "$digest = md5($password);",
+      "$user = findUser($_POST['username']);",
+      "if ($user && $user['password'] === $digest) login($user);"
+    ],
+    "flawLineIndex": 1,
+    "explanation": "MD5 is extremely fast and unsuitable for password hashing. This makes offline password guessing much easier.",
+    "points": 100
+  },
+  {
+    "id": "easy-06-the-missing-age-check",
+    "order_index": 6,
+    "difficulty": "Easy",
+    "title": "The Missing Age Check",
+    "filename": "easy-validation-flaw.js",
+    "language": "JavaScript / Express",
+    "vulnerabilityType": "Missing Input Validation",
+    "hint": "What happens if the supplied value is not the expected type?",
+    "fix": "Validate the input server-side using an allowlist and reject malformed values before processing.",
+    "lines": [
+      "app.post('/profile', (req, res) => {",
+      "  const age = req.body.age;",
+      "  createProfile({ age });",
+      "  res.sendStatus(201);",
+      "});"
+    ],
+    "flawLineIndex": 2,
+    "explanation": "The application accepts the age field without checking whether it is a valid integer within an acceptable range.",
+    "points": 100
+  },
+  {
+    "id": "easy-07-the-verbose-error-page",
+    "order_index": 7,
+    "difficulty": "Easy",
+    "title": "The Verbose Error Page",
+    "filename": "easy-error-disclosure.cs",
+    "language": "C# / ASP.NET",
+    "vulnerabilityType": "Information Disclosure",
+    "hint": "Ask whether internal exception details should reach the client.",
+    "fix": "Return generic production error messages while logging detailed exceptions securely on the server.",
+    "lines": [
+      "try {",
+      "    ProcessOrder(request);",
+      "} catch (Exception ex) {",
+      "    return Content(ex.ToString());",
+      "}"
+    ],
+    "flawLineIndex": 3,
+    "explanation": "Returning the full exception exposes internal implementation details such as stack traces and potentially sensitive paths or configuration information.",
+    "points": 100
+  },
+  {
+    "id": "easy-08-the-predictable-account-id",
+    "order_index": 8,
+    "difficulty": "Easy",
+    "title": "The Predictable Account ID",
+    "filename": "easy-id-oracle.php",
+    "language": "PHP",
+    "vulnerabilityType": "Insecure Direct Object Reference",
+    "hint": "Does the requester actually own the requested record?",
+    "fix": "Authorize access to the requested object using the authenticated user's permissions instead of trusting its numeric ID.",
+    "lines": [
+      "$id = $_GET['id'];",
+      "$account = getAccount($id);",
+      "echo json_encode($account);"
+    ],
+    "flawLineIndex": 1,
+    "explanation": "The application retrieves an account solely from a user-supplied identifier without checking authorization.",
+    "points": 100
+  },
+  {
+    "id": "easy-09-the-shell-wrapper",
+    "order_index": 9,
+    "difficulty": "Easy",
+    "title": "The Shell Wrapper",
+    "filename": "easy-ping-command.py",
+    "language": "Python",
+    "vulnerabilityType": "Command Injection",
+    "hint": "User input is being combined with an operating-system command.",
+    "fix": "Avoid shell execution where possible. If required, use a safe process API with fixed arguments and strict validation.",
+    "lines": [
+      "host = request.args.get('host', '')",
+      "command = 'ping -c 1 ' + host",
+      "result = subprocess.getoutput(command)"
+    ],
+    "flawLineIndex": 1,
+    "explanation": "The host value is concatenated into a shell command, allowing special shell syntax to change what the process executes.",
+    "points": 100
+  },
+  {
+    "id": "easy-10-the-open-profile-redirect",
+    "order_index": 10,
+    "difficulty": "Easy",
+    "title": "The Open Profile Redirect",
+    "filename": "easy-redirect-flask.py",
+    "language": "Python / Flask",
+    "vulnerabilityType": "Open Redirect",
+    "hint": "The destination comes entirely from the request.",
+    "fix": "Allow only local paths or compare destinations against a strict allowlist of trusted origins.",
+    "lines": [
+      "@app.get('/continue')",
+      "def continue_login():",
+      "    destination = request.args.get('next', '/')",
+      "    return redirect(destination)"
+    ],
+    "flawLineIndex": 3,
+    "explanation": "An arbitrary destination supplied through next is passed to redirect without validation.",
+    "points": 100
+  },
+  {
+    "id": "easy-11-the-dangerous-html-comment",
+    "order_index": 11,
+    "difficulty": "Easy",
+    "title": "The Dangerous HTML Comment",
+    "filename": "easy-comment-xss.html",
+    "language": "HTML / JavaScript",
+    "vulnerabilityType": "Stored XSS",
+    "hint": "Stored data can become executable when rendered.",
+    "fix": "Contextually encode stored content before rendering and avoid assigning untrusted strings to innerHTML.",
+    "lines": [
+      "const comment = databaseComment;",
+      "const box = document.getElementById('comments');",
+      "box.innerHTML += '<p>' + comment + '</p>';"
+    ],
+    "flawLineIndex": 2,
+    "explanation": "Database content is inserted into the DOM through innerHTML without output encoding, so malicious stored markup can execute.",
+    "points": 100
+  },
+  {
+    "id": "easy-12-the-unsafe-cookie",
+    "order_index": 12,
+    "difficulty": "Easy",
+    "title": "The Unsafe Cookie",
+    "filename": "easy-session-cookie.js",
+    "language": "JavaScript / Express",
+    "vulnerabilityType": "Insecure Session Cookie",
+    "hint": "Inspect the security attributes of the session cookie.",
+    "fix": "Enable HttpOnly, Secure, and an appropriate SameSite policy for authentication cookies.",
+    "lines": [
+      "app.use(session({",
+      "  secret: process.env.SESSION_SECRET,",
+      "  cookie: { httpOnly: false }",
+      "}));"
+    ],
+    "flawLineIndex": 2,
+    "explanation": "The session cookie is explicitly made accessible to client-side JavaScript, increasing the impact of XSS against authenticated sessions.",
+    "points": 100
+  },
+  {
+    "id": "easy-13-the-unrestricted-role-field",
+    "order_index": 13,
+    "difficulty": "Easy",
+    "title": "The Unrestricted Role Field",
+    "filename": "easy-role-mass-assignment.js",
+    "language": "JavaScript / Express",
+    "vulnerabilityType": "Mass Assignment",
+    "hint": "Do not trust every property supplied by the client.",
+    "fix": "Explicitly select fields that ordinary users are allowed to modify.",
+    "lines": [
+      "app.patch('/users/:id', async (req, res) => {",
+      "  const updates = req.body;",
+      "  await User.updateOne({ _id: req.params.id }, updates);",
+      "  res.sendStatus(204);",
+      "});"
+    ],
+    "flawLineIndex": 1,
+    "explanation": "The entire request body is accepted as an update object, allowing protected properties such as role to potentially be changed.",
+    "points": 100
+  },
+  {
+    "id": "easy-14-the-forgotten-admin-check",
+    "order_index": 14,
+    "difficulty": "Easy",
+    "title": "The Forgotten Admin Check",
+    "filename": "easy-admin-access.go",
+    "language": "Go / net/http",
+    "vulnerabilityType": "Broken Access Control",
+    "hint": "Authentication is not the same as authorization.",
+    "fix": "Verify the authenticated user's role or permission before executing administrative operations.",
+    "lines": [
+      "func deleteUser(w http.ResponseWriter, r *http.Request) {",
+      "    user := currentUser(r)",
+      "    _ = user",
+      "    removeUser(r.URL.Query().Get(\"id\"))",
+      "}"
+    ],
+    "flawLineIndex": 3,
+    "explanation": "The handler obtains the current user but never verifies administrative permission before deleting another account.",
+    "points": 100
+  },
+  {
+    "id": "easy-15-the-unsafe-download-name",
+    "order_index": 15,
+    "difficulty": "Easy",
+    "title": "The Unsafe Download Name",
+    "filename": "easy-download-path.php",
+    "language": "PHP",
+    "vulnerabilityType": "Path Traversal",
+    "hint": "A filename supplied by the browser should not define an arbitrary filesystem location.",
+    "fix": "Map opaque identifiers to server-side files and never concatenate untrusted path components.",
+    "lines": [
+      "$file = $_GET['file'];",
+      "$path = \"/var/app/uploads/\" . $file;",
+      "readfile($path);"
+    ],
+    "flawLineIndex": 1,
+    "explanation": "The file parameter is directly concatenated into a server filesystem path, allowing traversal outside the intended upload directory.",
+    "points": 100
+  },
+  {
+    "id": "easy-16-the-debug-api-response",
+    "order_index": 16,
+    "difficulty": "Easy",
+    "title": "The Debug API Response",
+    "filename": "easy-debug-api.cs",
+    "language": "C# / ASP.NET",
+    "vulnerabilityType": "Information Disclosure",
+    "hint": "Check which internal fields are serialized.",
+    "fix": "Return a dedicated response DTO containing only fields intended for clients.",
+    "lines": [
+      "var account = repository.GetAccount(id);",
+      "return Ok(account);",
+      "// Account contains internal recovery and audit fields."
+    ],
+    "flawLineIndex": 1,
+    "explanation": "Serializing the internal persistence object directly can expose fields that were never intended to be part of the public API.",
+    "points": 100
+  },
+  {
+    "id": "easy-17-the-unchecked-numeric-parameter",
+    "order_index": 17,
+    "difficulty": "Easy",
+    "title": "The Unchecked Numeric Parameter",
+    "filename": "easy-negative-quantity.py",
+    "language": "Python / Flask",
+    "vulnerabilityType": "Improper Input Validation",
+    "hint": "Parsing a value is not the same as validating it.",
+    "fix": "Require an integer within a business-defined positive range before performing the operation.",
+    "lines": [
+      "quantity = int(request.form['quantity'])",
+      "price = get_price(request.form['sku'])",
+      "total = quantity * price",
+      "charge_customer(total)"
+    ],
+    "flawLineIndex": 0,
+    "explanation": "The code only converts the input to an integer. Negative or otherwise unacceptable quantities remain possible.",
+    "points": 100
+  },
+  {
+    "id": "easy-18-the-missing-csrf-token",
+    "order_index": 18,
+    "difficulty": "Easy",
+    "title": "The Missing CSRF Token",
+    "filename": "easy-profile-form.php",
+    "language": "PHP",
+    "vulnerabilityType": "CSRF",
+    "hint": "Sensitive state-changing forms need request authenticity protection.",
+    "fix": "Generate a server-side CSRF token, embed it in the form, and verify it on submission.",
+    "lines": [
+      "<form method=\"POST\" action=\"/profile/email\">",
+      "  <input name=\"email\">",
+      "  <button>Change Email</button>",
+      "</form>"
+    ],
+    "flawLineIndex": 0,
+    "explanation": "The state-changing form contains no CSRF token or equivalent request-origin validation.",
+    "points": 100
+  },
+  {
+    "id": "easy-19-the-weak-random-reset-code",
+    "order_index": 19,
+    "difficulty": "Easy",
+    "title": "The Weak Random Reset Code",
+    "filename": "easy-reset-token.js",
+    "language": "JavaScript / Node.js",
+    "vulnerabilityType": "Predictable Security Token",
+    "hint": "Security tokens require a cryptographically secure random source.",
+    "fix": "Generate reset tokens using a cryptographically secure random generator such as crypto.randomBytes().",
+    "lines": [
+      "function createResetCode() {",
+      "  return Math.floor(Math.random() * 1000000).toString();",
+      "}"
+    ],
+    "flawLineIndex": 1,
+    "explanation": "Math.random() is not intended for security-sensitive token generation.",
+    "points": 100
+  },
+  {
+    "id": "medium-20-the-cross-site-transfer",
+    "order_index": 20,
+    "difficulty": "Medium",
+    "title": "The Cross-Site Transfer",
+    "filename": "medium-transfer-csrf.js",
+    "language": "JavaScript / Express",
+    "vulnerabilityType": "CSRF",
+    "hint": "The transfer endpoint trusts the browser's authenticated session.",
+    "fix": "Require a validated CSRF token or another robust request-origin mechanism for state-changing operations.",
+    "lines": [
+      "app.post('/transfer', requireLogin, async (req, res) => {",
+      "  const amount = Number(req.body.amount);",
+      "  await transfer(req.user.id, req.body.to, amount);",
+      "  res.sendStatus(204);",
+      "});"
+    ],
+    "flawLineIndex": 2,
+    "explanation": "The endpoint performs a financial state change using the authenticated session but contains no CSRF protection.",
+    "points": 100
+  },
+  {
+    "id": "medium-21-the-internal-metadata-fetcher",
+    "order_index": 21,
+    "difficulty": "Medium",
+    "title": "The Internal Metadata Fetcher",
+    "filename": "medium-metadata-ssrf.py",
+    "language": "Python / Flask",
+    "vulnerabilityType": "SSRF",
+    "hint": "The server, rather than the browser, performs the requested fetch.",
+    "fix": "Use an allowlist of permitted destinations and block private, loopback, link-local, and metadata addresses after DNS resolution.",
+    "lines": [
+      "@app.get('/preview')",
+      "def preview():",
+      "    url = request.args['url']",
+      "    response = requests.get(url, timeout=3)",
+      "    return response.text"
+    ],
+    "flawLineIndex": 2,
+    "explanation": "A user-controlled URL is fetched by the server without destination restrictions, creating a server-side request forgery primitive.",
+    "points": 100
+  },
+  {
+    "id": "medium-22-the-xml-entity-parser",
+    "order_index": 22,
+    "difficulty": "Medium",
+    "title": "The XML Entity Parser",
+    "filename": "medium-xxe-java.xml",
+    "language": "Java / XML Parser",
+    "vulnerabilityType": "XXE",
+    "hint": "Inspect the parser's handling of external entities.",
+    "fix": "Disable external entity resolution and external DTD loading using the parser's secure configuration options.",
+    "lines": [
+      "DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();",
+      "factory.setNamespaceAware(true);",
+      "DocumentBuilder builder = factory.newDocumentBuilder();",
+      "Document document = builder.parse(inputStream);"
+    ],
+    "flawLineIndex": 3,
+    "explanation": "The XML parser is created without explicitly disabling dangerous external entity and DTD processing.",
+    "points": 100
+  },
+  {
+    "id": "medium-23-the-forgiving-jwt-decoder",
+    "order_index": 23,
+    "difficulty": "Medium",
+    "title": "The Forgiving JWT Decoder",
+    "filename": "medium-jwt-none.js",
+    "language": "JavaScript / Node.js",
+    "vulnerabilityType": "JWT Algorithm Confusion",
+    "hint": "Verification must enforce the expected signing algorithm.",
+    "fix": "Explicitly configure the accepted algorithm and verify the token signature before trusting claims.",
+    "lines": [
+      "const token = req.headers.authorization;",
+      "const decoded = jwt.decode(token);",
+      "req.userId = decoded.sub;",
+      "next();"
+    ],
+    "flawLineIndex": 1,
+    "explanation": "jwt.decode() parses claims but does not verify the token's signature. The application therefore trusts attacker-controlled claims.",
+    "points": 100
+  },
+  {
+    "id": "medium-24-the-profile-ownership-gap",
+    "order_index": 24,
+    "difficulty": "Medium",
+    "title": "The Profile Ownership Gap",
+    "filename": "medium-profile-authz.py",
+    "language": "Python / Django",
+    "vulnerabilityType": "Broken Object-Level Authorization",
+    "hint": "Who owns the object identified by the URL?",
+    "fix": "Query the object through the authenticated user's permitted object set or explicitly check ownership before returning it.",
+    "lines": [
+      "def profile(request, user_id):",
+      "    user = User.objects.get(id=user_id)",
+      "    return JsonResponse({'email': user.email})"
+    ],
+    "flawLineIndex": 1,
+    "explanation": "The endpoint retrieves any user by identifier without checking whether the requester is authorized to access that profile.",
+    "points": 100
+  },
+  {
+    "id": "medium-25-the-xml-upload-gateway",
+    "order_index": 25,
+    "difficulty": "Medium",
+    "title": "The XML Upload Gateway",
+    "filename": "medium-xml-upload.php",
+    "language": "PHP",
+    "vulnerabilityType": "XXE",
+    "hint": "The uploaded XML is parsed with a general-purpose XML parser.",
+    "fix": "Use secure XML parsing settings and reject XML features that permit external resource resolution.",
+    "lines": [
+      "$xml = file_get_contents($_FILES['document']['tmp_name']);",
+      "$doc = new DOMDocument();",
+      "$doc->loadXML($xml);",
+      "echo $doc->textContent;"
+    ],
+    "flawLineIndex": 2,
+    "explanation": "The uploaded XML is parsed without configuring the parser to prevent external entity processing.",
+    "points": 100
+  },
+  {
+    "id": "medium-26-the-flexible-avatar-upload",
+    "order_index": 26,
+    "difficulty": "Medium",
+    "title": "The Flexible Avatar Upload",
+    "filename": "medium-avatar-upload.cs",
+    "language": "C# / ASP.NET",
+    "vulnerabilityType": "Insecure File Upload",
+    "hint": "Checking only the filename is insufficient.",
+    "fix": "Validate content type and file signatures, generate server-side filenames, store outside executable directories, and enforce size limits.",
+    "lines": [
+      "var file = Request.Form.Files[0];",
+      "var path = Path.Combine(webRoot, file.FileName);",
+      "using var stream = System.IO.File.Create(path);",
+      "file.CopyTo(stream);"
+    ],
+    "flawLineIndex": 1,
+    "explanation": "The original client-controlled filename is used as the destination path and the upload is not safely isolated or validated.",
+    "points": 100
+  },
+  {
+    "id": "medium-27-the-directory-search-filter",
+    "order_index": 27,
+    "difficulty": "Medium",
+    "title": "The Directory Search Filter",
+    "filename": "medium-ldap-search.java",
+    "language": "Java / LDAP",
+    "vulnerabilityType": "LDAP Injection",
+    "hint": "LDAP filters have their own special characters.",
+    "fix": "Escape LDAP filter values using the directory API's escaping functionality or use a safe query abstraction.",
+    "lines": [
+      "String username = request.getParameter(\"username\");",
+      "String filter = \"(&(objectClass=person)(uid=\" + username + \"))\";",
+      "NamingEnumeration<?> results = ctx.search(\"ou=users\", filter, controls);"
+    ],
+    "flawLineIndex": 1,
+    "explanation": "The username is inserted into an LDAP filter without escaping, allowing special filter syntax to alter the query.",
+    "points": 100
+  },
+  {
+    "id": "medium-28-the-flexible-nosql-filter",
+    "order_index": 28,
+    "difficulty": "Medium",
+    "title": "The Flexible NoSQL Filter",
+    "filename": "medium-nosql-filter.js",
+    "language": "JavaScript / MongoDB",
+    "vulnerabilityType": "NoSQL Injection",
+    "hint": "The application expects a string but accepts a structured object.",
+    "fix": "Validate the expected type and construct the database filter from explicitly permitted scalar fields.",
+    "lines": [
+      "app.post('/lookup', async (req, res) => {",
+      "  const username = req.body.username;",
+      "  const user = await users.findOne({ username: username });",
+      "  res.json(user);",
+      "});"
+    ],
+    "flawLineIndex": 2,
+    "explanation": "The application passes request-controlled data directly into a MongoDB filter without enforcing that username is a simple string.",
+    "points": 100
+  },
+  {
+    "id": "medium-29-the-overly-friendly-cors-policy",
+    "order_index": 29,
+    "difficulty": "Medium",
+    "title": "The Overly Friendly CORS Policy",
+    "filename": "medium-cors-wildcard.js",
+    "language": "JavaScript / Express",
+    "vulnerabilityType": "CORS Misconfiguration",
+    "hint": "Ask which origins are actually trusted.",
+    "fix": "Use an explicit allowlist of trusted origins and avoid credentials with wildcard origins.",
+    "lines": [
+      "app.use(cors({",
+      "  origin: '*',",
+      "  credentials: true",
+      "}));"
+    ],
+    "flawLineIndex": 1,
+    "explanation": "The configuration permits every origin while also enabling credentials, creating an unsafe cross-origin trust policy.",
+    "points": 100
+  },
+  {
+    "id": "medium-30-the-session-that-never-expires",
+    "order_index": 30,
+    "difficulty": "Medium",
+    "title": "The Session That Never Expires",
+    "filename": "medium-session-lifetime.rb",
+    "language": "Ruby / Rails",
+    "vulnerabilityType": "Session Security Misconfiguration",
+    "hint": "How long does an authentication session remain valid?",
+    "fix": "Use appropriate idle and absolute session expiration, rotate sessions after authentication, and invalidate them on logout.",
+    "lines": [
+      "Rails.application.config.session_store :cookie_store,",
+      "  key: '_training_session',",
+      "  expire_after: nil"
+    ],
+    "flawLineIndex": 2,
+    "explanation": "The session is configured without an expiration period, increasing the lifetime of stolen or abandoned sessions.",
+    "points": 100
+  },
+  {
+    "id": "medium-31-the-trusted-return-url",
+    "order_index": 31,
+    "difficulty": "Medium",
+    "title": "The Trusted Return URL",
+    "filename": "medium-return-url.py",
+    "language": "Python / Flask",
+    "vulnerabilityType": "Open Redirect",
+    "hint": "The application assumes the return destination is trustworthy.",
+    "fix": "Permit only relative local paths or validate the destination against an exact trusted-origin allowlist.",
+    "lines": [
+      "@app.post('/login')",
+      "def login():",
+      "    authenticate(request.form)",
+      "    return redirect(request.form.get('return_to', '/'))"
+    ],
+    "flawLineIndex": 3,
+    "explanation": "The return_to parameter controls the redirect destination without being restricted to a trusted location.",
+    "points": 100
+  },
+  {
+    "id": "medium-32-the-hidden-admin-field",
+    "order_index": 32,
+    "difficulty": "Medium",
+    "title": "The Hidden Admin Field",
+    "filename": "medium-admin-mass-assignment.rb",
+    "language": "Ruby / Rails",
+    "vulnerabilityType": "Mass Assignment",
+    "hint": "Which parameters are allowed to change protected properties?",
+    "fix": "Use strong parameters and explicitly permit only fields that the current user may modify.",
+    "lines": [
+      "def update",
+      "  @user.update(params[:user])",
+      "  redirect_to @user",
+      "end"
+    ],
+    "flawLineIndex": 1,
+    "explanation": "The entire user parameter object is passed to update, potentially allowing protected attributes such as administrative flags to be modified.",
+    "points": 100
+  },
+  {
+    "id": "medium-33-the-weak-jwt-secret",
+    "order_index": 33,
+    "difficulty": "Medium",
+    "title": "The Weak JWT Secret",
+    "filename": "medium-jwt-secret.py",
+    "language": "Python / Flask",
+    "vulnerabilityType": "Weak JWT Signing Secret",
+    "hint": "The strength of an HMAC token depends on its secret.",
+    "fix": "Use a high-entropy secret stored outside source code and rotate it through a controlled key-management process.",
+    "lines": [
+      "app.config['JWT_ALGORITHM'] = 'HS256'",
+      "app.config['JWT_SECRET_KEY'] = 'dev-secret'",
+      "jwt = JWTManager(app)"
+    ],
+    "flawLineIndex": 1,
+    "explanation": "A predictable development secret is used as the JWT signing key, making token integrity dependent on a trivially guessable secret.",
+    "points": 100
+  },
+  {
+    "id": "medium-34-the-missing-oauth-state",
+    "order_index": 34,
+    "difficulty": "Medium",
+    "title": "The Missing OAuth State",
+    "filename": "medium-oauth-state.js",
+    "language": "JavaScript / Express",
+    "vulnerabilityType": "OAuth CSRF",
+    "hint": "What binds the callback to the login transaction that started it?",
+    "fix": "Generate a cryptographically random state value, bind it to the user's session, and verify it during the callback.",
+    "lines": [
+      "app.get('/oauth/callback', async (req, res) => {",
+      "  const code = req.query.code;",
+      "  const token = await exchangeCode(code);",
+      "  req.session.user = await getUser(token);",
+      "  res.redirect('/');",
+      "});"
+    ],
+    "flawLineIndex": 1,
+    "explanation": "The OAuth callback accepts an authorization code without validating a state value that binds the response to the initiating browser session.",
+    "points": 100
+  },
+  {
+    "id": "hard-35-the-prototype-merge",
+    "order_index": 35,
+    "difficulty": "Hard",
+    "title": "The Prototype Merge",
+    "filename": "hard-prototype-pollution.js",
+    "language": "JavaScript / Node.js",
+    "vulnerabilityType": "Prototype Pollution",
+    "hint": "Recursive object merging can affect inherited object properties.",
+    "fix": "Reject dangerous keys such as __proto__, constructor, and prototype and use safe merge utilities with own-property checks.",
+    "lines": [
+      "function merge(target, source) {",
+      "  for (const key of Object.keys(source)) {",
+      "    if (typeof source[key] === 'object') merge(target[key], source[key]);",
+      "    else target[key] = source[key];",
+      "  }",
+      "  return target;",
+      "}"
+    ],
+    "flawLineIndex": 2,
+    "explanation": "The recursive merge processes attacker-controlled property names without rejecting prototype-related keys, allowing inherited object state to be modified.",
+    "points": 100
+  },
+  {
+    "id": "hard-36-the-serialized-job-object",
+    "order_index": 36,
+    "difficulty": "Hard",
+    "title": "The Serialized Job Object",
+    "filename": "hard-java-deserialization.java",
+    "language": "Java",
+    "vulnerabilityType": "Insecure Deserialization",
+    "hint": "Never blindly deserialize data controlled by an untrusted party.",
+    "fix": "Avoid native object deserialization for untrusted data; use constrained formats such as JSON with strict schemas and type validation.",
+    "lines": [
+      "byte[] data = request.getInputStream().readAllBytes();",
+      "ByteArrayInputStream input = new ByteArrayInputStream(data);",
+      "ObjectInputStream stream = new ObjectInputStream(input);",
+      "Object job = stream.readObject();",
+      "queue.add(job);"
+    ],
+    "flawLineIndex": 3,
+    "explanation": "ObjectInputStream reconstructs serialized Java objects supplied directly by the request. Native deserialization can invoke attacker-influenced object behavior.",
+    "points": 100
+  },
+  {
+    "id": "hard-37-the-inventory-race",
+    "order_index": 37,
+    "difficulty": "Hard",
+    "title": "The Inventory Race",
+    "filename": "hard-inventory-race.go",
+    "language": "Go",
+    "vulnerabilityType": "Race Condition",
+    "hint": "The check and update must be one atomic operation.",
+    "fix": "Perform the availability check and inventory decrement atomically inside a transaction or protected critical section.",
+    "lines": [
+      "stock := getStock(itemID)",
+      "if stock > 0 {",
+      "    createOrder(userID, itemID)",
+      "    setStock(itemID, stock-1)",
+      "}"
+    ],
+    "flawLineIndex": 0,
+    "explanation": "Two requests can read the same stock value before either updates it, allowing more orders than available inventory.",
+    "points": 100
+  },
+  {
+    "id": "hard-38-the-unsigned-webhook",
+    "order_index": 38,
+    "difficulty": "Hard",
+    "title": "The Unsigned Webhook",
+    "filename": "hard-webhook-signature.js",
+    "language": "JavaScript / Node.js",
+    "vulnerabilityType": "Webhook Signature Bypass",
+    "hint": "A signature must be calculated over exactly the bytes being verified.",
+    "fix": "Verify the provider's signature using the raw request body, a constant-time comparison, and a trusted secret.",
+    "lines": [
+      "app.post('/webhook', express.json(), (req, res) => {",
+      "  const body = JSON.stringify(req.body);",
+      "  const expected = sign(body, process.env.WEBHOOK_SECRET);",
+      "  if (req.headers['x-signature'] === expected) processEvent(req.body);",
+      "  res.sendStatus(200);",
+      "});"
+    ],
+    "flawLineIndex": 2,
+    "explanation": "The signature is calculated over a reconstructed JSON representation rather than the exact received bytes. Different serialization can cause verification ambiguity.",
+    "points": 100
+  },
+  {
+    "id": "hard-39-the-cache-key-collision",
+    "order_index": 39,
+    "difficulty": "Hard",
+    "title": "The Cache Key Collision",
+    "filename": "hard-cache-poisoning.js",
+    "language": "JavaScript / Express",
+    "vulnerabilityType": "Web Cache Poisoning",
+    "hint": "Does every response-affecting input participate in the cache key?",
+    "fix": "Construct cache keys from every relevant request component and prevent untrusted headers from influencing cached responses unless explicitly intended.",
+    "lines": [
+      "app.get('/greeting', cacheMiddleware(), (req, res) => {",
+      "  const host = req.headers['x-forwarded-host'] || req.hostname;",
+      "  res.send(`<h1>Welcome to ${host}</h1>`);",
+      "});"
+    ],
+    "flawLineIndex": 2,
+    "explanation": "The response depends on a request header while the caching layer may key only on the URL, allowing one response variant to be served to other users.",
+    "points": 100
+  },
+  {
+    "id": "hard-40-the-template-preview",
+    "order_index": 40,
+    "difficulty": "Hard",
+    "title": "The Template Preview",
+    "filename": "hard-ssti-flask.py",
+    "language": "Python / Flask / Jinja2",
+    "vulnerabilityType": "Server-Side Template Injection",
+    "hint": "Is user input being treated as template source?",
+    "fix": "Keep templates static and pass user-controlled values as data rather than compiling them as template source.",
+    "lines": [
+      "@app.post('/preview')",
+      "def preview():",
+      "    template = request.form['template']",
+      "    return render_template_string(template)"
+    ],
+    "flawLineIndex": 2,
+    "explanation": "The server interprets attacker-controlled input as Jinja template source instead of ordinary data.",
+    "points": 100
+  },
+  {
+    "id": "hard-41-the-graphql-ownership-hole",
+    "order_index": 41,
+    "difficulty": "Hard",
+    "title": "The GraphQL Ownership Hole",
+    "filename": "hard-graphql-authz.js",
+    "language": "JavaScript / GraphQL",
+    "vulnerabilityType": "GraphQL Authorization Bypass",
+    "hint": "Does resolving a nested object repeat the necessary authorization check?",
+    "fix": "Enforce authorization at every resolver boundary where access to an object or field is granted.",
+    "lines": [
+      "const resolvers = {",
+      "  Query: {",
+      "    invoice: (_, { id }) => db.invoices.findById(id)",
+      "  }",
+      "};"
+    ],
+    "flawLineIndex": 2,
+    "explanation": "The invoice resolver retrieves an object solely by ID without verifying that the authenticated requester is allowed to access it.",
+    "points": 100
+  },
+  {
+    "id": "hard-42-the-tenant-header",
+    "order_index": 42,
+    "difficulty": "Hard",
+    "title": "The Tenant Header",
+    "filename": "hard-api-tenant-authz.py",
+    "language": "Python / FastAPI",
+    "vulnerabilityType": "API Authorization Flaw",
+    "hint": "Never let the client choose its authorization boundary.",
+    "fix": "Derive the tenant from authenticated identity and server-side membership rather than trusting a request header.",
+    "lines": [
+      "@app.get('/records')",
+      "def records(x_tenant: str = Header(...)):",
+      "    return db.query(Record).filter(Record.tenant == x_tenant).all()"
+    ],
+    "flawLineIndex": 2,
+    "explanation": "The tenant identifier is supplied by the client and is used directly to select records without proving membership in that tenant.",
+    "points": 100
+  },
+  {
+    "id": "hard-43-the-reused-iv",
+    "order_index": 43,
+    "difficulty": "Hard",
+    "title": "The Reused IV",
+    "filename": "hard-aes-reused-iv.java",
+    "language": "Java / Cryptography",
+    "vulnerabilityType": "Cryptographic Implementation Error",
+    "hint": "Authenticated encryption requires correct nonce/IV handling.",
+    "fix": "Use a fresh unpredictable nonce for every encryption operation and use an authenticated mode such as AES-GCM.",
+    "lines": [
+      "byte[] iv = fixedIv;",
+      "Cipher cipher = Cipher.getInstance(\"AES/CBC/PKCS5Padding\");",
+      "cipher.init(Cipher.ENCRYPT_MODE, key, new IvParameterSpec(iv));",
+      "return cipher.doFinal(data);"
+    ],
+    "flawLineIndex": 0,
+    "explanation": "The same IV is reused across encryption operations. CBC encryption requires a fresh unpredictable IV for each message.",
+    "points": 100
+  },
+  {
+    "id": "hard-44-the-unsynchronized-coupon",
+    "order_index": 44,
+    "difficulty": "Hard",
+    "title": "The Unsynchronized Coupon",
+    "filename": "hard-coupon-race.php",
+    "language": "PHP / MySQL",
+    "vulnerabilityType": "Race Condition",
+    "hint": "Checking a one-time resource and consuming it must be atomic.",
+    "fix": "Use a database transaction with row locking or an atomic conditional update that guarantees single consumption.",
+    "lines": [
+      "$coupon = findCoupon($_POST['code']);",
+      "if ($coupon && !$coupon['used']) {",
+      "    applyDiscount($coupon['amount']);",
+      "    markCouponUsed($coupon['id']);",
+      "}"
+    ],
+    "flawLineIndex": 1,
+    "explanation": "Concurrent requests can both observe the coupon as unused before either request marks it consumed.",
+    "points": 100
+  },
+  {
+    "id": "expert-45-the-cross-tenant-approval-chain",
+    "order_index": 45,
+    "difficulty": "Expert",
+    "title": "The Cross-Tenant Approval Chain",
+    "filename": "expert-multistep-authz.py",
+    "language": "Python / Django",
+    "vulnerabilityType": "Advanced Authorization Logic Flaw",
+    "hint": "Check authorization at every step, not only when the workflow starts.",
+    "fix": "Bind every workflow object to the authenticated tenant and re-check ownership and state transitions during each operation.",
+    "lines": [
+      "def approve(request, approval_id):",
+      "    approval = Approval.objects.get(id=approval_id)",
+      "    if approval.requester_id == request.user.id:",
+      "        approval.status = 'approved'",
+      "        approval.save()",
+      "    return JsonResponse({'status': approval.status})"
+    ],
+    "flawLineIndex": 2,
+    "explanation": "The authorization check compares only the requester identity. It does not verify tenant ownership, approval role, or whether the current workflow state permits this transition.",
+    "points": 100
+  },
+  {
+    "id": "expert-46-the-double-spend-state-machine",
+    "order_index": 46,
+    "difficulty": "Expert",
+    "title": "The Double-Spend State Machine",
+    "filename": "expert-wallet-race.go",
+    "language": "Go / PostgreSQL",
+    "vulnerabilityType": "Multi-Step Race Condition",
+    "hint": "Balance validation and balance mutation must share one atomic state transition.",
+    "fix": "Use a serializable transaction or row-level lock and perform balance validation plus debit as a single atomic operation.",
+    "lines": [
+      "balance := getBalance(tx, userID)",
+      "if balance >= amount {",
+      "    createDebit(tx, userID, amount)",
+      "    updateBalance(tx, userID, balance-amount)",
+      "}",
+      "commit(tx)"
+    ],
+    "flawLineIndex": 0,
+    "explanation": "Multiple concurrent transactions can read the same balance before either debit is committed, causing the same funds to satisfy multiple checks.",
+    "points": 100
+  },
+  {
+    "id": "expert-47-the-polymorphic-message-queue",
+    "order_index": 47,
+    "difficulty": "Expert",
+    "title": "The Polymorphic Message Queue",
+    "filename": "expert-deserialization-chain.java",
+    "language": "Java / Messaging",
+    "vulnerabilityType": "Complex Insecure Deserialization",
+    "hint": "The message envelope determines which object type is reconstructed.",
+    "fix": "Use a fixed schema with primitive data types, explicit type identifiers from a strict allowlist, and validation before object construction.",
+    "lines": [
+      "byte[] payload = message.getBody();",
+      "ObjectInputStream input = new ObjectInputStream(new ByteArrayInputStream(payload));",
+      "Object event = input.readObject();",
+      "if (event instanceof Event) eventBus.publish((Event) event);"
+    ],
+    "flawLineIndex": 2,
+    "explanation": "The instanceof check occurs after native deserialization has already reconstructed the supplied object graph. Type checking after deserialization does not make the deserialization process safe.",
+    "points": 100
+  },
+  {
+    "id": "expert-48-the-dns-rebinding-fetcher",
+    "order_index": 48,
+    "difficulty": "Expert",
+    "title": "The DNS Rebinding Fetcher",
+    "filename": "expert-dns-rebinding-ssrf.js",
+    "language": "JavaScript / Node.js",
+    "vulnerabilityType": "Advanced SSRF / DNS Rebinding",
+    "hint": "Validating a hostname once is insufficient when DNS can change.",
+    "fix": "Resolve destinations under controlled DNS handling, validate every resolved address, prevent redirects to private networks, and enforce network-layer egress restrictions.",
+    "lines": [
+      "const target = new URL(req.query.url);",
+      "if (!allowedHostname(target.hostname)) return res.sendStatus(400);",
+      "const response = await fetch(target.href, { redirect: 'follow' });",
+      "res.send(await response.text());"
+    ],
+    "flawLineIndex": 2,
+    "explanation": "The hostname is validated separately from the actual network connection, while redirects are followed automatically. DNS changes or redirects can therefore cause the final connection to reach an unintended internal address.",
+    "points": 100
+  },
+  {
+    "id": "expert-49-the-home-built-mac-protocol",
+    "order_index": 49,
+    "difficulty": "Expert",
+    "title": "The Home-Built MAC Protocol",
+    "filename": "expert-mac-protocol.py",
+    "language": "Python / Cryptography",
+    "vulnerabilityType": "Cryptographic Protocol Flaw",
+    "hint": "Authentication must cover the complete security-sensitive message context.",
+    "fix": "Use a standard authenticated-encryption construction or MAC the complete canonical message, including identity, action, nonce, and context.",
+    "lines": [
+      "def authorize(user, action, resource, signature):",
+      "    message = action + ':' + resource",
+      "    expected = hmac_sha256(SHARED_SECRET, message)",
+      "    return constant_time_compare(signature, expected)"
+    ],
+    "flawLineIndex": 1,
+    "explanation": "The authentication value covers only the action and resource. It omits the user identity and request context, allowing a valid signature to potentially be reused in a different authorization context.",
+    "points": 100
+  }
+]
